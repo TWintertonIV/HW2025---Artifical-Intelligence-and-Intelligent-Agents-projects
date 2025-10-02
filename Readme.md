@@ -1,0 +1,2 @@
+This repository holds all the code and project files for the 2025 Fall semester course of Artifical Intelligence and Intellgient Agents
+The folder structure holds all requisite coursework and potential notes for the class
