@@ -4,7 +4,7 @@ from textual.widgets import Button, Digits, Header, Static, Select
 from SudokuSolvers import loadPuzzle, stringifyPuzzle, backtrackSolveIterative
 import pathlib
 import asyncio
-import pyfiglet
+import datetime
 rootdir = pathlib.Path(__file__).parent.resolve()
 
 
@@ -14,37 +14,40 @@ class SudokuApp(App):
         text-align: center;
         width: 100%;
         height: auto;
+        margin-top: 1;
     }
     
     .controls-container {
         align: center middle;
         height: auto;
-        margin: 1;
     }
-    
+    .step-conatiner {
+        text-align: center;
+        width: 100%;
+        height: auto;
+    }
     .puzzle-container {
         align: center middle;
         height: auto;
-        margin: 2;
     }
-    
+    .time-container {
+        text-align: center;
+        width: 100%;
+        height: auto;
+    }
     .dropdown-container {
         align: center middle;
-        height: auto;
-        margin: 1;
+        text-align: center;
     }
     
     .label {
         text-align: center;
-        margin: 1;
     }
     
     Select {
-        margin: 1;
     }
     
     Button {
-        margin: 1;
     }
     """
     
@@ -58,6 +61,11 @@ class SudokuApp(App):
         self.original_puzzle = None
         self.current_puzzle = None
         self.puzzle_display = None
+        self.step_display = None
+        self.step = 0
+        self.time_display = None
+        self.time_difference = "0:00:00"
+        self.time_of_start = datetime.datetime.now()
         self.solver_generator = None
         self.is_solving = False
         self.puzzle_files = self.get_puzzle_files()
@@ -81,7 +89,10 @@ class SudokuApp(App):
             self.current_puzzle_file = puzzle_name
             if self.puzzle_display:
                 self.puzzle_display.update(stringifyPuzzle(self.current_puzzle))
-    
+            if self.step_display:
+                self.step_display.update(f"Step: {0}")
+            if self.time_display:
+                self.time_display.update(f"Time: {self.time_difference}")
     def compose(self) -> ComposeResult:
         # Load the first available puzzle as default
         if self.puzzle_files:
@@ -93,6 +104,8 @@ class SudokuApp(App):
             self.current_puzzle = [row[:] for row in self.original_puzzle]  # Deep copy
         
         self.puzzle_display = Static(stringifyPuzzle(self.current_puzzle), classes="puzzle-display")
+        self.step_display = Static(f"Step: {0}", classes="step-conatiner")
+        self.time_display = Static(f"Time: {self.time_difference}", classes="time-container")
         self.start_button = Button("Start", id="start")
         
         # Create dropdown with puzzle options
@@ -104,6 +117,10 @@ class SudokuApp(App):
         with Vertical():
             with Center(classes="puzzle-container"):
                 yield self.puzzle_display
+            with Center():
+                yield self.step_display
+            with Center():
+                yield self.time_display
             with Center(classes="dropdown-container"):
                 yield Static("Choose a puzzle:", classes="label")
                 yield self.puzzle_select
@@ -129,6 +146,9 @@ class SudokuApp(App):
     
     def action_start_solve(self) -> None:
         if not self.is_solving:
+            self.time_of_start = datetime.datetime.now()
+            self.step = 0
+            self.time_difference = "0:00:00"
             self.current_puzzle = [row[:] for row in self.original_puzzle]  # type: ignore # Reset to original
             self.is_solving = True
             self.start_button.disabled = True
@@ -139,6 +159,8 @@ class SudokuApp(App):
     
     async def solve_async(self) -> None:
         for step, puzzle_state in enumerate(backtrackSolveIterative(self.current_puzzle)):
+            self.step += 1
+            self.time_difference = (str)(datetime.datetime.now() - self.time_of_start)
             self.update_display(puzzle_state)
             await asyncio.sleep(0)
         
@@ -151,6 +173,10 @@ class SudokuApp(App):
     def update_display(self, puzzle_state):
         if self.puzzle_display:
             self.puzzle_display.update(stringifyPuzzle(puzzle_state))
+        if self.step_display:
+            self.step_display.update(f"Step: {self.step}")
+        if self.time_display:
+            self.time_display.update(f"Time: {self.time_difference}")
     
     def action_quit_app(self) -> None:
         exit()

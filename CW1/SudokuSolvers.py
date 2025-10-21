@@ -90,6 +90,24 @@ def randomSolve(puzzle):
         yield puzzleCopy
         if(isValid(puzzleCopy)):
             break
+        
+        
+def bruteForceSolve(puzzle):
+    blankSquareIndexes = []
+    for rIndex, r in enumerate(puzzle):
+        for cIndex, n in enumerate(r):
+            if n == 0:
+                blankSquareIndexes.append((rIndex,cIndex))
+    
+    for combination in itertools.product(range(1,10), repeat=len(blankSquareIndexes)):
+        for index, (r,c) in enumerate(blankSquareIndexes):
+            puzzle[r][c] = combination[index]
+        yield puzzle
+        if(isValid(puzzle)):
+            return
+        
+    return
+
 
 def backtrackSolveIterative(puzzle):
     squareVisited = []
@@ -129,23 +147,6 @@ def backtrackSolveIterative(puzzle):
             rc += 1
             backtracked = False
         yield puzzle
-
-def bruteForceSolve(puzzle):
-    blankSquareIndexes = []
-    for rIndex, r in enumerate(puzzle):
-        for cIndex, n in enumerate(r):
-            if n == 0:
-                blankSquareIndexes.append((rIndex,cIndex))
-    
-    for combination in itertools.product(range(1,10), repeat=len(blankSquareIndexes)):
-        for index, (r,c) in enumerate(blankSquareIndexes):
-            puzzle[r][c] = combination[index]
-        yield puzzle
-        if(isValid(puzzle)):
-            return
-        
-    return
-
 
 if __name__ == "__main__":
     # Load a puzzle (you'll need to specify the correct path)
